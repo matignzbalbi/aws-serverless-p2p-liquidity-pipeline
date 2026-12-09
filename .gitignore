@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+
+# Local Data Lake outputs (keep directory structure via .gitkeep only)
+data/raw/**
+data/processed/**
+data/exports/**
+!data/.gitkeep
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Notebooks & IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Infrastructure state, local responses & sensitive Terraform files
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/.terraform.tfstate.*
+infra/**/*.tfvars
+infra/**/*.tfvars.json
+infra/**/lambda_response*.json
+infra/**/.aws-sam/
+*.pem
+*.key
+
+# Personal notes, local study guides & social draft diagrams (kept local-only)
+analytics/watchlist_bots.txt
+docs/GUIA_AWS_DESDE_CERO.md
+docs/diagrams/*.html
+docs/diagrams/architecture_light.png
+docs/diagrams/architecture_dark.png
