@@ -1,0 +1,4 @@
+# Local analytics dashboard dependencies (not packaged into AWS Lambda)
+streamlit>=1.60.0
+plotly>=7.0.0
+pandas>=3.0.0

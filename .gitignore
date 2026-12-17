@@ -26,9 +26,14 @@ env/
 data/raw/**
 data/processed/**
 data/exports/**
+data/aws_sync/**
 !data/.gitkeep
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Personal operational notes (keep private if repo is published for portfolio)
+docs/PLAYBOOK_ANUNCIOS_P2P.md
+analytics/watchlist_bots.txt
 
 # Notebooks & IDE
 .ipynb_checkpoints/
@@ -50,9 +55,11 @@ infra/**/.aws-sam/
 *.pem
 *.key
 
-# Personal notes, local study guides & social draft diagrams (kept local-only)
-analytics/watchlist_bots.txt
+# Local study guides & social draft assets (kept local-only)
 docs/GUIA_AWS_DESDE_CERO.md
+docs/AUDITORIA_AWS_Y_LINKEDIN.md
+docs/*_linkedin.jpg
+docs/*_linkedin.png
 docs/diagrams/*.html
 docs/diagrams/architecture_light.png
 docs/diagrams/architecture_dark.png

@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USDT / ARS — Liquidez y Spreads</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #F7F9FC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F5F9;
+      --border: #E5EBF2;
+      --border-strong: #CBD5E1;
+      --ink: #0B1324;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --blue: #2563EB;
+      --blue-deep: #1D4ED8;
+      --sky: #0EA5E9;
+      --sky-light: #38BDF8;
+      --sky-soft: #F0F9FF;
+      --sky-border: #BAE6FD;
+      --blue-soft: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --teal-bg: #F0FDFA;
+      --teal-ink: #0F766E;
+      --rose-bg: #FFF1F2;
+      --rose-ink: #BE123C;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 1px 2px rgba(11, 19, 36, 0.03);
+      --shadow-pill: 0 1px 2px rgba(11, 19, 36, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Geist', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+
+    .nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* ---------------- TOP BAR (PURE TYPOGRAPHIC) ---------------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 15px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .wordmark {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .wordmark-pair {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .wordmark-pair .slash {
+      color: var(--sky);
+      font-weight: 500;
+      margin: 0 2px;
+    }
+
+    .wordmark-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border-strong);
+      align-self: center;
+    }
+
+    .wordmark-sub {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meta-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sky);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+    }
+
+    /* ---------------- MAIN CONTAINER ---------------- */
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 28px 28px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-headline h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .page-headline p {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* ---------------- SEGMENTED CONTROLS ---------------- */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5.5px 12px;
+      border-radius: 6.5px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: var(--shadow-pill);
+    }
+
+    /* ---------------- KPI GRID ---------------- */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.16s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: -0.005em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill.pos     { background: var(--teal-bg); color: var(--teal-ink); }
+    .pill.neg     { background: var(--rose-bg); color: var(--rose-ink); }
+    .pill.sky     { background: var(--sky-soft); color: #0369A1; border: 1px solid var(--sky-border); }
+    .pill.blue    { background: var(--blue-soft); color: var(--blue-deep); border: 1px solid var(--blue-border); }
+    .pill.neutral { background: var(--surface-subtle); color: var(--ink-secondary); }
+
+    .kpi-value {
+      font-size: 27px;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+      line-height: 1.12;
+    }
+
+    .kpi-value .unit {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-left: 5px;
+      letter-spacing: 0;
+    }
+
+    .kpi-foot {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .kpi-foot strong {
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    /* ---------------- CARDS ---------------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chart-box-hero {
+      width: 100%;
+      height: 330px;
+    }
+
+    .chart-box-mid {
+      width: 100%;
+      height: 356px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    /* ---------------- TABLES ---------------- */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #F1F5F9;
+      color: var(--ink-secondary);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #F8FAFC;
+    }
+
+    .venue-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .tag-mini {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+    }
+
+    .tag-mini.p2p {
+      background: var(--sky-soft);
+      color: #0369A1;
+    }
+
+    .tag-mini.promo {
+      background: var(--blue-soft);
+      color: var(--blue-deep);
+    }
+
+    .price-strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .spread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .spread-badge.tight { background: var(--teal-bg); color: var(--teal-ink); }
+    .spread-badge.mid   { background: var(--surface-subtle); color: var(--ink-secondary); }
+    .spread-badge.wide  { background: var(--sky-soft); color: #0369A1; }
+
+    .table-more-row {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6.5px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ghost-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue-deep);
+      background: var(--blue-soft);
+    }
+
+    /* ---------------- ORDERBOOK CONTROLS ---------------- */
+    .ob-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .select-clean {
+      appearance: none;
+      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6.5px 30px 6.5px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .select-clean:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: background 0.18s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2.5px;
+      left: 2.5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s ease;
+    }
+
+    .toggle-input { display: none; }
+    .toggle-input:checked + .switch { background: var(--blue); }
+    .toggle-input:checked + .switch::after { transform: translateX(15px); }
+
+    .ob-note {
+      display: none;
+      margin-bottom: 14px;
+      padding: 9px 13px;
+      border-radius: 9px;
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      font-size: 12.5px;
+      color: #0369A1;
+    }
+
+    .ob-note.visible { display: block; }
+
+    .pm-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .pm-chip {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .rank-num {
+      font-weight: 600;
+      color: var(--ink-muted);
+      width: 34px;
+    }
+
+    .rank-num.top1 {
+      color: var(--blue);
+    }
+
+    /* ---------------- FOOTER ---------------- */
+    .footer {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 18px 28px 36px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col  { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner, .container, .footer { padding-left: 16px; padding-right: 16px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .wordmark-sep, .wordmark-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MINIMAL TYPOGRAPHIC TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">
+        <span class="wordmark-pair">USDT<span class="slash">/</span>ARS</span>
+        <span class="wordmark-sep"></span>
+        <span class="wordmark-sub">Monitor de Liquidez y Spreads</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="meta-live nums">
+          <span class="live-dot"></span>
+          <span id="meta-updated">Cargando…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- PAGE HEADER + TIMEFRAME -->
+    <div class="section-head-row">
+      <div class="page-headline">
+        <h1>Resumen de Mercado</h1>
+        <p id="meta-window">Seguimiento continuo de Binance P2P frente a plazas locales argentinas</p>
+      </div>
+      <div class="segmented" id="window-switch">
+        <button class="seg-btn active" data-window="all">Ventana completa</button>
+        <button class="seg-btn" data-window="last2h">Últimas 2 hs</button>
+      </div>
+    </div>
+
+    <!-- 4 EXECUTIVE KPI CARDS -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Precio Medio P2P</span>
+          <span class="pill neutral nums" id="kpi-mid-delta">—</span>
+        </div>
+        <div class="kpi-value nums" id="kpi-mid">—</div>
+        <div class="kpi-foot nums">
+          <span>Compra <strong id="kpi-ask">—</strong></span>
+          <span>Venta <strong id="kpi-bid">—</strong></span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Spread Orgánico P2P</span>
+          <span class="pill sky nums" id="kpi-spread-ars">—</span>
+        </div>
+        <div class="kpi-value nums" id="kpi-spread-pct">—</div>
+        <div class="kpi-foot nums">
+          <span>Promedio <strong id="kpi-spread-avg">—</strong></span>
+          <span id="kpi-spread-range">—</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Liquidez Real en Oferta</span>
+          <span class="pill blue nums" id="kpi-liq-ars">—</span>
+        </div>
+        <div class="kpi-value nums" id="kpi-liq-usdt">—</div>
+        <div class="kpi-foot nums">
+          <span>Promedio <strong id="kpi-liq-avg">—</strong></span>
+          <span>USDT en custodia (Ask)</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Brecha vs. Binance Spot</span>
+          <span class="pill sky nums" id="kpi-spot-ars">—</span>
+        </div>
+        <div class="kpi-value nums" id="kpi-spot-gap">—</div>
+        <div class="kpi-foot nums">
+          <span>Spot ref. <strong id="kpi-spot-mid">—</strong></span>
+          <span id="kpi-venues-count">—</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- HERO CHART CARD -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="hero-title">Evolución de Cotizaciones</h2>
+          <p class="card-sub" id="hero-sub">Precios orgánicos de Binance P2P frente a referencia Binance Spot (hora Argentina)</p>
+        </div>
+        <div class="segmented" id="hero-chart-switch">
+          <button class="seg-btn active" data-mode="prices">Cotizaciones</button>
+          <button class="seg-btn" data-mode="spread">Spread %</button>
+          <button class="seg-btn" data-mode="liquidity">Liquidez Real</button>
+        </div>
+      </div>
+      <div id="hero-chart" class="chart-box-hero"></div>
+    </section>
+
+    <!-- TWO-COLUMN ANALYTICS -->
+    <section class="two-col">
+      <!-- Payment Methods Real Liquidity (ASK only) -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Liquidez Real por Medio de Pago</h2>
+            <p class="card-sub">Oferta verificada de venta (USDT en custodia) por riel de pago</p>
+          </div>
+          <div class="segmented" id="pm-chart-switch">
+            <button class="seg-btn active" data-mode="volume">Volumen USDT</button>
+            <button class="seg-btn" data-mode="ads">Anuncios</button>
+          </div>
+        </div>
+        <div id="pm-chart" class="chart-box-mid"></div>
+      </article>
+
+      <!-- Multi-Exchange Comparison Table -->
+      <article class="card" style="display:flex; flex-direction:column;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Comparativa de Plazas</h2>
+            <p class="card-sub">Precios finales con comisiones ordenados por menor spread neto</p>
+          </div>
+          <div class="segmented" id="venue-filter-switch">
+            <button class="seg-btn active" data-filter="all">Todas</button>
+            <button class="seg-btn" data-filter="Exchange">Exchanges</button>
+            <button class="seg-btn" data-filter="P2P">P2P</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="flex:1;">
+          <table>
+            <thead>
+              <tr>
+                <th>Plaza</th>
+                <th class="num">Compra</th>
+                <th class="num">Venta</th>
+                <th class="num">Spread neto</th>
+              </tr>
+            </thead>
+            <tbody id="venues-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="table-more-row" id="venues-more-wrap">
+          <button class="ghost-btn" id="venues-toggle-btn">Ver todas las plazas</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- ORDERBOOK SNAPSHOT -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Profundidad del Libro P2P</h2>
+          <p class="card-sub">Última captura disponible filtrable por lado, medio de pago y anuncios orgánicos</p>
+        </div>
+        <div class="ob-controls">
+          <div class="segmented" id="ob-side-switch">
+            <button class="seg-btn active" data-side="ASK">Oferta (Compra USDT)</button>
+            <button class="seg-btn" data-side="BID">Demanda (Venta USDT)</button>
+          </div>
+          <select id="ob-pm-select" class="select-clean" aria-label="Filtrar por medio de pago">
+            <option value="ALL">Todos los medios</option>
+          </select>
+          <label class="toggle-label">
+            <input type="checkbox" class="toggle-input" id="ob-organic-only" checked />
+            <span class="switch"></span>
+            <span>Solo orgánicos</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ob-note" id="ob-bid-note">
+        Nota de mercado: en el lado de demanda (anunciantes comprando USDT), los volúmenes son declarativos en ARS sin verificación de saldo; el dato relevante aquí es la referencia de precio y límites.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th class="num">Precio (ARS)</th>
+              <th class="num" id="ob-qty-th">Disponible real</th>
+              <th class="num">Rango operativo (ARS)</th>
+              <th>Medios de pago</th>
+              <th class="num">Perfil</th>
+            </tr>
+          </thead>
+          <tbody id="ob-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>Monitor de mercado USDT / ARS · Actualización automática cada 15 minutos</span>
+    <span>Infraestructura en AWS · Matías González Balbi</span>
+  </footer>
+
+  <script src="./dashboard_data.js"></script>
+  <script>
+    const fmtARS = (v, dec = 2) =>
+      v == null ? '—' : '$ ' + Number(v).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    const fmtNum = (v, dec = 0) =>
+      v == null ? '—' : Number(v).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    const fmtPct = (v, dec = 2, signed = false) => {
+      if (v == null) return '—';
+      const sign = signed && v > 0 ? '+' : '';
+      return sign + Number(v).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
+    };
+
+    const fmtCompactUSDT = (v) => {
+      if (v == null) return '—';
+      if (v >= 1000) return (v / 1000).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'k USDT';
+      return fmtNum(v, 0) + ' USDT';
+    };
+
+    const fmtARSCompact = (v) => {
+      if (v == null) return '—';
+      if (v >= 1_000_000) return '$ ' + (v / 1_000_000).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' M';
+      if (v >= 1_000) return '$ ' + Math.round(v / 1_000).toLocaleString('es-AR') + ' mil';
+      return fmtARS(v, 0);
+    };
+
+    let DATA = null;
+    let heroChart = null;
+    let pmChart = null;
+
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+      window: 'all',
+      heroMode: params.get('mode') || 'prices',
+      pmMode: 'volume',
+      venueFilter: 'all',
+      venuesExpanded: false,
+      obSide: 'ASK',
+      obPm: 'ALL',
+      obOrganicOnly: true,
+    };
+
+    async function loadData() {
+      if (window.location.protocol !== 'file:') {
+        try {
+          const res = await fetch('./dashboard_data.json', { cache: 'no-store' });
+          if (res.ok) return await res.json();
+        } catch (_) {}
+      }
+      if (window.__DASHBOARD_DATA__) return window.__DASHBOARD_DATA__;
+      throw new Error('No se encontraron datos en dashboard_data.json');
+    }
+
+    function getFilteredSeries() {
+      const series = DATA.timeseries;
+      if (state.window === 'last2h' && series.length > 9) {
+        return series.slice(-9);
+      }
+      return series;
+    }
+
+    function renderKPIs() {
+      const { meta, kpis } = DATA;
+      document.getElementById('meta-updated').textContent = `Actualizado · ${meta.updated_at_art}`;
+      document.getElementById('meta-window').textContent =
+        `Ventana monitoreada: ${meta.window_label} · ${meta.snapshots_count} capturas consolidadas`;
+
+      document.getElementById('kpi-mid').innerHTML = `${fmtARS(kpis.mid_price)}<span class="unit">ARS</span>`;
+      document.getElementById('kpi-ask').textContent = fmtARS(kpis.best_ask);
+      document.getElementById('kpi-bid').textContent = fmtARS(kpis.best_bid);
+
+      const midDeltaEl = document.getElementById('kpi-mid-delta');
+      midDeltaEl.textContent = fmtPct(kpis.mid_change_pct, 2, true);
+      midDeltaEl.className = `pill nums ${kpis.mid_change_pct >= 0 ? 'pos' : 'neg'}`;
+
+      document.getElementById('kpi-spread-pct').textContent = fmtPct(kpis.spread_pct, 2);
+      document.getElementById('kpi-spread-ars').textContent = `${fmtARS(kpis.spread_abs_ars)} ARS`;
+      document.getElementById('kpi-spread-avg').textContent = fmtPct(kpis.avg_spread_pct, 2);
+      document.getElementById('kpi-spread-range').textContent = `${fmtPct(kpis.min_spread_pct, 2)} – ${fmtPct(kpis.max_spread_pct, 2)}`;
+
+      document.getElementById('kpi-liq-usdt').innerHTML = `${fmtNum(kpis.ask_liq_usdt, 0)}<span class="unit">USDT</span>`;
+      document.getElementById('kpi-liq-ars').textContent = `${fmtARSCompact(kpis.ask_liq_ars)} ARS`;
+      document.getElementById('kpi-liq-avg').textContent = fmtCompactUSDT(kpis.avg_ask_liq_usdt);
+
+      document.getElementById('kpi-spot-gap').textContent = fmtPct(kpis.p2p_vs_spot_pct, 2, true);
+      const spotArsEl = document.getElementById('kpi-spot-ars');
+      const signArs = kpis.p2p_vs_spot_ars > 0 ? '+' : '';
+      spotArsEl.textContent = `${signArs}${fmtARS(kpis.p2p_vs_spot_ars)}`;
+      spotArsEl.className = `pill nums ${kpis.p2p_vs_spot_pct >= 0 ? 'sky' : 'pos'}`;
+      document.getElementById('kpi-spot-mid').textContent = fmtARS(kpis.spot_mid);
+      document.getElementById('kpi-venues-count').textContent = `${meta.venues_count} plazas activas`;
+    }
+
+    function renderHeroChart() {
+      const series = getFilteredSeries();
+      const labels = series.map(d => d.label);
+
+      const titleMap = {
+        prices: ['Evolución de Cotizaciones', 'Precios orgánicos de Binance P2P frente a referencia Binance Spot (hora Argentina)'],
+        spread: ['Evolución del Spread Orgánico', 'Diferencial porcentual entre mejor oferta (Ask) y demanda (Bid) sin anuncios promocionados'],
+        liquidity: ['Evolución de Liquidez Real (Oferta)', 'Volumen verificado de USDT en custodia disponible en el libro de venta P2P'],
+      };
+      const [hTitle, hSub] = titleMap[state.heroMode] || titleMap.prices;
+      document.getElementById('hero-title').textContent = hTitle;
+      document.getElementById('hero-sub').textContent = hSub;
+
+      const commonGrid = { left: 16, right: 20, top: 38, bottom: 14, containLabel: true };
+      const commonAxisText = { color: '#64748B', fontFamily: 'Geist, DM Sans, sans-serif', fontSize: 11.5 };
+      const tooltipBase = {
+        trigger: 'axis',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#E5EBF2',
+        borderWidth: 1,
+        padding: [10, 14],
+        axisPointer: {
+          type: 'line',
+          lineStyle: { color: '#CBD5E1', width: 1, type: 'dashed' },
+        },
+        textStyle: { color: '#0B1324', fontFamily: 'Geist, DM Sans, sans-serif', fontSize: 12.5 },
+        extraCssText: 'box-shadow: 0 10px 28px rgba(11, 19, 36, 0.08); border-radius: 10px;',
+      };
+
+      let option;
+
+      if (state.heroMode === 'prices') {
+        const allPrices = series.flatMap(d => [d.best_ask, d.best_bid, d.spot_mid]).filter(Boolean);
+        const minP = Math.floor((Math.min(...allPrices) - 2) / 5) * 5;
+        const maxP = Math.ceil((Math.max(...allPrices) + 2) / 5) * 5;
+
+        option = {
+          animationDuration: 420,
+          grid: commonGrid,
+          legend: {
+            top: 0, left: 0, icon: 'roundRect', itemWidth: 14, itemHeight: 3, itemGap: 22,
+            textStyle: { color: '#475569', fontSize: 12.5, fontFamily: 'Geist, DM Sans, sans-serif' },
+          },
+          tooltip: {
+            ...tooltipBase,
+            valueFormatter: (v) => fmtARS(v),
+          },
+          xAxis: {
+            type: 'category',
+            data: labels,
+            boundaryGap: false,
+            axisLine: { lineStyle: { color: '#E5EBF2' } },
+            axisTick: { show: false },
+            axisLabel: { ...commonAxisText, margin: 12 },
+          },
+          yAxis: {
+            type: 'value',
+            min: minP,
+            max: maxP,
+            splitLine: { lineStyle: { color: '#F1F5F9' } },
+            axisLabel: { ...commonAxisText, formatter: (v) => '$' + v.toLocaleString('es-AR') },
+          },
+          series: [
+            {
+              name: 'P2P Compra (Ask)',
+              type: 'line',
+              smooth: 0.3,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 8,
+              data: series.map(d => d.best_ask),
+              lineStyle: { color: '#1D4ED8', width: 2.3 },
+              itemStyle: { color: '#1D4ED8', borderColor: '#FFFFFF', borderWidth: 2.5 },
+              areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(37, 99, 235, 0.07)' },
+                  { offset: 1, color: 'rgba(37, 99, 235, 0.00)' },
+                ]),
+              },
+            },
+            {
+              name: 'P2P Venta (Bid)',
+              type: 'line',
+              smooth: 0.3,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 8,
+              data: series.map(d => d.best_bid),
+              lineStyle: { color: '#0EA5E9', width: 2.2 },
+              itemStyle: { color: '#0EA5E9', borderColor: '#FFFFFF', borderWidth: 2.5 },
+              areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(14, 165, 233, 0.09)' },
+                  { offset: 1, color: 'rgba(14, 165, 233, 0.00)' },
+                ]),
+              },
+            },
+            {
+              name: 'Binance Spot (Ref.)',
+              type: 'line',
+              smooth: 0.25,
+              showSymbol: false,
+              symbol: 'none',
+              data: series.map(d => d.spot_mid),
+              lineStyle: { color: '#94A3B8', width: 1.5, type: [4, 4] },
+              itemStyle: { color: '#94A3B8' },
+            },
+          ],
+        };
+      } else if (state.heroMode === 'spread') {
+        const spreads = series.map(d => d.spread_pct).filter(v => v != null);
+        const avg = spreads.reduce((a, b) => a + b, 0) / (spreads.length || 1);
+        const minS = Math.min(...spreads);
+        const maxS = Math.max(...spreads);
+        const yMin = Math.max(0, Math.floor((minS - 0.04) * 20) / 20);
+        const yMax = Math.ceil((maxS + 0.04) * 20) / 20;
+
+        option = {
+          animationDuration: 420,
+          grid: commonGrid,
+          legend: { show: false },
+          tooltip: {
+            ...tooltipBase,
+            valueFormatter: (v) => fmtPct(v, 3),
+          },
+          xAxis: {
+            type: 'category',
+            data: labels,
+            boundaryGap: false,
+            axisLine: { lineStyle: { color: '#E5EBF2' } },
+            axisTick: { show: false },
+            axisLabel: { ...commonAxisText, margin: 12 },
+          },
+          yAxis: {
+            type: 'value',
+            min: yMin,
+            max: yMax,
+            splitNumber: 4,
+            splitLine: { lineStyle: { color: '#F1F5F9' } },
+            axisLabel: { ...commonAxisText, formatter: (v) => fmtPct(v, 2) },
+          },
+          series: [
+            {
+              name: 'Spread orgánico',
+              type: 'line',
+              smooth: 0.35,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 8,
+              data: series.map(d => d.spread_pct),
+              lineStyle: { color: '#2563EB', width: 2.4 },
+              itemStyle: {
+                color: '#2563EB',
+                borderColor: '#FFFFFF',
+                borderWidth: 2.5,
+                shadowBlur: 10,
+                shadowColor: 'rgba(37, 99, 235, 0.3)',
+              },
+              areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(56, 189, 248, 0.22)' },
+                  { offset: 0.75, color: 'rgba(37, 99, 235, 0.04)' },
+                  { offset: 1, color: 'rgba(37, 99, 235, 0.00)' },
+                ]),
+              },
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { color: '#94A3B8', type: [4, 4], width: 1.3 },
+                label: {
+                  formatter: `Promedio ${fmtPct(avg, 2)}`,
+                  color: '#475569',
+                  backgroundColor: '#F8FAFC',
+                  borderColor: '#E2E8F0',
+                  borderWidth: 1,
+                  borderRadius: 6,
+                  padding: [4, 8],
+                  fontWeight: 500,
+                  fontSize: 11.5,
+                  position: 'insideEndTop',
+                  distance: 6,
+                },
+                data: [{ yAxis: avg }],
+              },
+            },
+          ],
+        };
+      } else {
+        const liqs = series.map(d => d.ask_liq_usdt);
+        const avgLiq = liqs.reduce((a, b) => a + b, 0) / (liqs.length || 1);
+
+        option = {
+          animationDuration: 420,
+          grid: commonGrid,
+          legend: { show: false },
+          tooltip: {
+            ...tooltipBase,
+            axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(37, 99, 235, 0.04)' } },
+            valueFormatter: (v) => fmtNum(v, 0) + ' USDT en custodia',
+          },
+          xAxis: {
+            type: 'category',
+            data: labels,
+            axisLine: { lineStyle: { color: '#E5EBF2' } },
+            axisTick: { show: false },
+            axisLabel: { ...commonAxisText, margin: 12 },
+          },
+          yAxis: {
+            type: 'value',
+            splitLine: { lineStyle: { color: '#F1F5F9' } },
+            axisLabel: { ...commonAxisText, formatter: (v) => (v >= 1000 ? (v / 1000) + 'k' : v) },
+          },
+          series: [
+            {
+              name: 'Oferta real (Ask)',
+              type: 'bar',
+              barMaxWidth: 28,
+              data: liqs,
+              itemStyle: {
+                borderRadius: [6, 6, 0, 0],
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: '#2563EB' },
+                  { offset: 1, color: '#60A5FA' },
+                ]),
+              },
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { color: '#94A3B8', type: [4, 4], width: 1.3 },
+                label: {
+                  formatter: `Promedio ${fmtCompactUSDT(avgLiq)}`,
+                  color: '#475569',
+                  backgroundColor: '#F8FAFC',
+                  borderColor: '#E2E8F0',
+                  borderWidth: 1,
+                  borderRadius: 6,
+                  padding: [4, 8],
+                  fontWeight: 500,
+                  fontSize: 11.5,
+                  position: 'insideEndTop',
+                },
+                data: [{ yAxis: avgLiq }],
+              },
+            },
+          ],
+        };
+      }
+
+      heroChart.setOption(option, true);
+    }
+
+    function renderPaymentChart() {
+      const items = DATA.payment_methods.slice(0, 8).slice().reverse();
+      const names = items.map(d => d.name);
+      const isVol = state.pmMode === 'volume';
+      const values = items.map(d => isVol ? d.avg_ask_usdt : d.ask_ads);
+
+      const option = {
+        animationDuration: 380,
+        grid: { left: 10, right: 64, top: 14, bottom: 10, containLabel: true },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(14, 165, 233, 0.05)' } },
+          backgroundColor: '#FFFFFF',
+          borderColor: '#E5EBF2',
+          borderWidth: 1,
+          padding: [10, 14],
+          textStyle: { color: '#0B1324', fontFamily: 'Geist, DM Sans, sans-serif', fontSize: 12.5 },
+          extraCssText: 'box-shadow: 0 10px 28px rgba(11, 19, 36, 0.08); border-radius: 10px;',
+          valueFormatter: (v) => isVol ? `${fmtNum(v, 0)} USDT promedio / captura` : `${fmtNum(v, 0)} anuncios orgánicos`,
+        },
+        xAxis: {
+          type: 'value',
+          show: false,
+        },
+        yAxis: {
+          type: 'category',
+          data: names,
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: { color: '#1E293B', fontSize: 12.5, fontWeight: 500, fontFamily: 'Geist, DM Sans, sans-serif', margin: 12 },
+        },
+        series: [
+          {
+            name: isVol ? 'Oferta real (Ask)' : 'Presencia en oferta',
+            type: 'bar',
+            barWidth: 15,
+            data: values.map((val, idx) => ({
+              value: val,
+              itemStyle: {
+                borderRadius: [0, 6, 6, 0],
+                color: idx === values.length - 1
+                  ? '#2563EB'
+                  : (idx >= values.length - 3 ? '#38BDF8' : '#93C5FD'),
+              },
+            })),
+            label: {
+              show: true,
+              position: 'right',
+              distance: 8,
+              color: '#334155',
+              fontSize: 12,
+              fontWeight: 600,
+              fontFamily: 'Geist, DM Sans, sans-serif',
+              formatter: (p) => isVol
+                ? (p.value >= 1000 ? (p.value / 1000).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'k' : fmtNum(p.value, 0))
+                : fmtNum(p.value, 0),
+            },
+          },
+        ],
+      };
+
+      pmChart.setOption(option, true);
+    }
+
+    function renderVenuesTable() {
+      const tbody = document.getElementById('venues-tbody');
+      const filtered = DATA.exchanges.filter(e =>
+        state.venueFilter === 'all' ? true : e.type === state.venueFilter
+      );
+      const limit = state.venuesExpanded ? filtered.length : 8;
+      const visible = filtered.slice(0, limit);
+
+      tbody.innerHTML = visible.map(v => {
+        const cls = v.spread_pct <= 0.6 ? 'tight' : (v.spread_pct <= 2.0 ? 'mid' : 'wide');
+        const typeCls = v.type === 'P2P' ? 'p2p' : '';
+        return `
+          <tr>
+            <td>
+              <div class="venue-cell">
+                <span>${v.name}</span>
+                <span class="tag-mini ${typeCls}">${v.type}</span>
+              </div>
+            </td>
+            <td class="num nums price-strong">${fmtARS(v.total_ask)}</td>
+            <td class="num nums">${fmtARS(v.total_bid)}</td>
+            <td class="num nums"><span class="spread-badge ${cls}">${fmtPct(v.spread_pct, 2)}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const btnWrap = document.getElementById('venues-more-wrap');
+      const btn = document.getElementById('venues-toggle-btn');
+      if (filtered.length <= 8) {
+        btnWrap.style.display = 'none';
+      } else {
+        btnWrap.style.display = 'flex';
+        btn.textContent = state.venuesExpanded
+          ? 'Mostrar menos'
+          : `Ver las ${filtered.length} plazas`;
+      }
+    }
+
+    function populateOrderbookFilter() {
+      const sel = document.getElementById('ob-pm-select');
+      const unique = new Set();
+      DATA.orderbook.forEach(r => r.payment_methods.forEach(m => unique.add(m)));
+      const ordered = DATA.payment_methods
+        .map(p => p.name)
+        .filter(name => unique.has(name));
+      [...unique].forEach(m => { if (!ordered.includes(m)) ordered.push(m); });
+
+      ordered.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderOrderbook() {
+      const tbody = document.getElementById('ob-tbody');
+      const bidNote = document.getElementById('ob-bid-note');
+      const qtyTh = document.getElementById('ob-qty-th');
+
+      const isBid = state.obSide === 'BID';
+      bidNote.classList.toggle('visible', isBid);
+      qtyTh.textContent = isBid ? 'Volumen declarado' : 'Disponible real';
+
+      const rows = DATA.orderbook.filter(r => {
+        if (r.side !== state.obSide) return false;
+        if (state.obOrganicOnly && r.is_promoted) return false;
+        if (state.obPm !== 'ALL' && !r.payment_methods.includes(state.obPm)) return false;
+        return true;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No hay anuncios activos para este filtro en la última captura.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const pos = idx + 1;
+        const pms = r.payment_methods.slice(0, 3).map(m => `<span class="pm-chip">${m}</span>`).join('');
+        const extra = r.payment_methods.length > 3 ? `<span class="pm-chip">+${r.payment_methods.length - 3}</span>` : '';
+        const promoTag = r.is_promoted ? `<span class="tag-mini promo" style="margin-left:6px;">Destacado</span>` : '';
+        return `
+          <tr>
+            <td class="rank-num nums ${pos === 1 ? 'top1' : ''}">#${pos}</td>
+            <td class="num nums price-strong">${fmtARS(r.price)}${promoTag}</td>
+            <td class="num nums" style="${isBid ? 'color:#94A3B8;' : ''}">${fmtNum(r.qty_usdt, 2)} USDT</td>
+            <td class="num nums">${fmtARSCompact(r.min_ars)} — ${fmtARSCompact(r.max_ars)}</td>
+            <td><div class="pm-chips">${pms}${extra}</div></td>
+            <td class="num nums">
+              <span class="tag-mini">${r.tier}</span>
+              <span style="margin-left:6px; color:#475569; font-weight:600;">${fmtPct(r.finish_rate_pct, 1)}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function wireSegmented(containerId, onSelect) {
+      const box = document.getElementById(containerId);
+      box.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        box.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onSelect(btn);
+      });
+    }
+
+    function syncActiveModeButton() {
+      const box = document.getElementById('hero-chart-switch');
+      box.querySelectorAll('.seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.heroMode);
+      });
+    }
+
+    async function init() {
+      DATA = await loadData();
+      renderKPIs();
+      populateOrderbookFilter();
+      syncActiveModeButton();
+
+      heroChart = echarts.init(document.getElementById('hero-chart'));
+      pmChart = echarts.init(document.getElementById('pm-chart'));
+
+      renderHeroChart();
+      renderPaymentChart();
+      renderVenuesTable();
+      renderOrderbook();
+
+      wireSegmented('window-switch', (btn) => {
+        state.window = btn.dataset.window;
+        renderHeroChart();
+      });
+
+      wireSegmented('hero-chart-switch', (btn) => {
+        state.heroMode = btn.dataset.mode;
+        renderHeroChart();
+      });
+
+      wireSegmented('pm-chart-switch', (btn) => {
+        state.pmMode = btn.dataset.mode;
+        renderPaymentChart();
+      });
+
+      wireSegmented('venue-filter-switch', (btn) => {
+        state.venueFilter = btn.dataset.filter;
+        state.venuesExpanded = false;
+        renderVenuesTable();
+      });
+
+      document.getElementById('venues-toggle-btn').addEventListener('click', () => {
+        state.venuesExpanded = !state.venuesExpanded;
+        renderVenuesTable();
+      });
+
+      wireSegmented('ob-side-switch', (btn) => {
+        state.obSide = btn.dataset.side;
+        renderOrderbook();
+      });
+
+      document.getElementById('ob-pm-select').addEventListener('change', (e) => {
+        state.obPm = e.target.value;
+        renderOrderbook();
+      });
+
+      document.getElementById('ob-organic-only').addEventListener('change', (e) => {
+        state.obOrganicOnly = e.target.checked;
+        renderOrderbook();
+      });
+
+      window.addEventListener('resize', () => {
+        heroChart && heroChart.resize();
+        pmChart && pmChart.resize();
+      });
+    }
+
+    init().catch(err => {
+      document.getElementById('meta-updated').textContent = 'Error al cargar datos';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

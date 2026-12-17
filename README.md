@@ -25,9 +25,9 @@ Instead of building a notebook around a static Kaggle CSV, this pipeline targets
 | :--- | :--- | :--- |
 | **Infrastructure as Code** | 100% **Terraform** ([infra/terraform/](infra/terraform/)) | Reproducible, reviewable deployments (`terraform plan/apply`), zero ClickOps, and built-in region guardrails. |
 | **Region Guardrail (`sa-east-1`)** | Explicit `validation` block in [variables.tf](infra/terraform/variables.tf) blocking `us-*` + `GeoBlockedError` in Python | Binance P2P blocks US datacenter IPs (`HTTP 451`). Enforcing `sa-east-1` (São Paulo) at IaC plan time prevents accidental broken deploys and lowers latency to South America. |
-| **2-Layer Immutable Data Lake** | `raw/` (original JSON, 90d TTL) + `processed/` (Snappy **Apache Parquet**, Hive-partitioned `year/month/day`) | Keeps raw evidence immutable so schema-drift bugs can be fixed and historically reprocessed (`scripts/reprocess_raw_local.py`) without re-querying APIs. |
+| **2-Layer Immutable Data Lake** | `raw/` (gzip-compressed `.json.gz`, 30d TTL) + `processed/` (Snappy **Apache Parquet**, Hive-partitioned `year/month/day`) | Keeps raw evidence immutable (~24x smaller via Gzip) so schema-drift bugs can be fixed and historically reprocessed (`scripts/reprocess_raw_local.py`) without re-querying APIs. |
 | **Zero-Cost Partitioning** | **AWS Glue Data Catalog** with **Partition Projection** ([glue_athena.tf](infra/terraform/glue_athena.tf)) | Eliminates paid AWS Glue Crawlers (DPU-hour charges) and manual `MSCK REPAIR TABLE` runs while enabling instant partition pruning in Athena. |
-| **FinOps Guardrails** | Athena Workgroup `100 MB` per-query scan cap, S3 Lifecycle rules (`raw/` 90d, `athena-results/` 7d, multipart abort 7d), CloudWatch Logs 14d retention | Hard cost boundaries baked into Terraform rather than relying on manual cleanup. |
+| **FinOps Guardrails** | Athena Workgroup `100 MB` per-query scan cap, S3 Lifecycle rules (`raw/` 30d, `athena-results/` 7d, multipart abort 7d), CloudWatch Logs 14d retention | Hard cost boundaries baked into Terraform rather than relying on manual cleanup. |
 | **Security (Least Privilege)** | Scoped IAM Execution Role ([iam.tf](infra/terraform/iam.tf)), `Block Public Access = ON`, `SSE-S3 (AES256)` | Lambda uses temporary STS credentials and can **only** call `s3:PutObject` on `raw/*` & `processed/*` plus write to its own CloudWatch Log Group. Zero static keys in code. |
 | **Lightweight Packaging** | Official `AWSSDKPandas-Python312` Lambda Layer (`pyarrow`) + cross-platform wheel builder ([build_lambda_zip.py](scripts/build_lambda_zip.py)) | Produces a `3.47 MB` Linux `x86_64` zip from Windows/Linux and writes Parquet **in-memory** (`pyarrow.BufferOutputStream`) with zero `/tmp` dependency. |
 
@@ -81,16 +81,20 @@ Instead of building a notebook around a static Kaggle CSV, this pipeline targets
 │       └── s3.py                  # In-memory boto3 S3 backend (zero /tmp writes)
 ├── infra/terraform/               # Modular IaC: s3.tf, iam.tf, lambda.tf, glue_athena.tf, eventbridge.tf
 ├── analytics/
-│   └── athena_queries.sql         # Starter Athena SQL (organic spreads, UNNEST payment methods, Spot vs P2P)
+│   ├── athena_queries.sql         # Starter Athena SQL (organic spreads, UNNEST payment methods, Spot vs P2P)
+│   └── dashboard.py               # Streamlit + Plotly analytics dashboard with CloudWatch telemetry tail
+├── web/                           # Lightweight static ECharts dashboard (index.html + gold JSON payload)
 ├── scripts/
 │   ├── run_local_ingest.py        # Single live local ingestion run
 │   ├── run_local_collector.py     # Local scheduled collector for soak testing
 │   ├── reprocess_raw_local.py     # Rebuilds Parquet from immutable raw/ JSON
 │   ├── inspect_parquet.py         # Quick Parquet schema & sample inspector
 │   ├── export_excel_report.py     # Multi-sheet Excel analytical report generator
+│   ├── build_dashboard_data.py    # Aggregates Parquet snapshots into Gold JSON for web/index.html
+│   ├── position_calculator.py     # Live filtered-segment orderbook & P2P-vs-Spot spread CLI
 │   ├── build_lambda_zip.py        # Cross-platform Linux x86_64 Lambda zip builder
 │   └── render_architecture_diagrams.py # Reproducible HTML/SVG -> 2x PNG diagram generator
-├── tests/                         # 21 unit tests using real-payload fixtures & mocks
+├── tests/                         # 22 unit tests using real-payload fixtures & mocks
 └── docs/diagrams/                 # Rendered architecture diagrams
 ```
 
@@ -107,11 +111,18 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 pip install -e .
 
-# Run full unit test suite (21 tests)
+# Run full unit test suite (22 tests)
 pytest
 
 # Run a single live ingestion locally (writes to data/raw/ and data/processed/)
 python scripts/run_local_ingest.py
+
+# Optional: launch local Streamlit + Plotly analytics dashboard
+pip install -r requirements-dashboard.txt
+streamlit run analytics/dashboard.py
+
+# Optional: rebuild static web/index.html gold JSON payload from local Parquet snapshots
+python scripts/build_dashboard_data.py
 ```
 
 ### 2. Deploy to AWS (`sa-east-1`) with Terraform
