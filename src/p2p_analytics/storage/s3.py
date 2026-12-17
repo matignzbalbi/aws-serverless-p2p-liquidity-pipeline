@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from datetime import datetime
 from typing import Any
@@ -48,22 +49,25 @@ class S3StorageBackend:
         ts_utc: datetime,
         run_id: str,
     ) -> str:
-        key = build_raw_relative_key(source, ts_utc, run_id)
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        key = build_raw_relative_key(source, ts_utc, run_id, compressed=True)
+        raw_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        body = gzip.compress(raw_bytes, compresslevel=6)
         self._s3.put_object(
             Bucket=self._bucket_name,
             Key=key,
             Body=body,
             ContentType="application/json",
+            ContentEncoding="gzip",
         )
         uri = f"s3://{self._bucket_name}/{key}"
         logger.info(
-            "Uploaded raw JSON payload to S3.",
+            "Uploaded gzip-compressed raw JSON payload to S3.",
             extra={
                 "event": "storage_raw_written",
                 "backend": "s3",
                 "source": source,
                 "uri": uri,
+                "raw_bytes": len(raw_bytes),
                 "bytes": len(body),
             },
         )

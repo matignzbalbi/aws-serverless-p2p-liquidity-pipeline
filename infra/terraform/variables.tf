@@ -31,9 +31,9 @@ variable "environment" {
 }
 
 variable "raw_retention_days" {
-  description = "Cantidad de días que se conservan los JSON crudos en raw/ antes de expirar automáticamente."
+  description = "Cantidad de días que se conservan los JSON crudos (.json.gz) en raw/ antes de expirar automáticamente."
   type        = number
-  default     = 90
+  default     = 30
 }
 
 variable "athena_results_retention_days" {

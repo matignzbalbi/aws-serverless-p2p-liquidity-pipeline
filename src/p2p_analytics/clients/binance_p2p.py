@@ -99,6 +99,7 @@ class BinanceP2PClient:
         page: int = 1,
         pay_types: tuple[str, ...] = (),
         publisher_type: str | None = None,
+        trans_amount: float | None = None,
     ) -> tuple[dict[str, Any], list[SchemaDriftReport]]:
         """Query a single side ('BUY' = Ask book, 'SELL' = Bid book) of Binance P2P."""
         payload: dict[str, Any] = {
@@ -110,6 +111,12 @@ class BinanceP2PClient:
             "payTypes": list(pay_types),
             "publisherType": publisher_type,
         }
+        if trans_amount is not None and trans_amount > 0:
+            payload["transAmount"] = (
+                str(int(trans_amount))
+                if float(trans_amount).is_integer()
+                else str(trans_amount)
+            )
 
         kwargs: dict[str, Any] = {
             "source": f"binance_p2p:{trade_type}",
@@ -169,6 +176,7 @@ class BinanceP2PClient:
         pay_types: tuple[str, ...],
         publisher_type: str | None,
         inter_request_delay_seconds: float,
+        trans_amount: float | None = None,
     ) -> tuple[dict[str, Any], list[SchemaDriftReport]]:
         """Fetch one or more consecutive pages for a side and deduplicate ads shifted across pages."""
         num_pages = max(1, pages)
@@ -181,6 +189,7 @@ class BinanceP2PClient:
                 page=start_page,
                 pay_types=pay_types,
                 publisher_type=publisher_type,
+                trans_amount=trans_amount,
             )
 
         merged_items: list[dict[str, Any]] = []
@@ -202,6 +211,7 @@ class BinanceP2PClient:
                 page=current_page,
                 pay_types=pay_types,
                 publisher_type=publisher_type,
+                trans_amount=trans_amount,
             )
             if offset == 0:
                 first_envelope = raw_page
@@ -239,6 +249,7 @@ class BinanceP2PClient:
         pay_types: tuple[str, ...] = (),
         publisher_type: str | None = None,
         inter_side_delay_seconds: float = 0.0,
+        trans_amount: float | None = None,
     ) -> BinanceP2PSnapshot:
         """Fetch both BUY (ask) and SELL (bid) sides across `pages` pages in sequence."""
         buy_raw, buy_drifts = self._fetch_side_pages(
@@ -251,6 +262,7 @@ class BinanceP2PClient:
             pay_types=pay_types,
             publisher_type=publisher_type,
             inter_request_delay_seconds=inter_side_delay_seconds,
+            trans_amount=trans_amount,
         )
         if inter_side_delay_seconds > 0:
             (self._sleep_fn or time.sleep)(inter_side_delay_seconds)
@@ -264,6 +276,7 @@ class BinanceP2PClient:
             pay_types=pay_types,
             publisher_type=publisher_type,
             inter_request_delay_seconds=inter_side_delay_seconds,
+            trans_amount=trans_amount,
         )
         return BinanceP2PSnapshot(
             fetched_at_utc=datetime.now(timezone.utc),

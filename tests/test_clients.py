@@ -204,3 +204,23 @@ def test_binance_client_paginates_multiple_pages_and_deduplicates_shifted_ads(
     assert first_payload["publisherType"] is None
     assert first_payload["page"] == 1
     assert sleeps == [0.3, 0.3, 0.3]
+
+
+def test_binance_client_formats_trans_amount_filter(
+    sample_binance_buy_raw: dict[str, Any],
+) -> None:
+    session = MagicMock(spec=requests.Session)
+    session.request.return_value = _mock_response(status_code=200, json_data=sample_binance_buy_raw)
+    client = BinanceP2PClient(session=session, sleep_fn=lambda _: None)
+
+    client.fetch_side(trade_type="BUY", trans_amount=30000.0)
+    assert session.request.call_args.kwargs["json"]["transAmount"] == "30000"
+
+    client.fetch_side(trade_type="BUY", trans_amount=1500.5)
+    assert session.request.call_args.kwargs["json"]["transAmount"] == "1500.5"
+
+    client.fetch_side(trade_type="BUY", trans_amount=None)
+    assert "transAmount" not in session.request.call_args.kwargs["json"]
+
+    client.fetch_side(trade_type="BUY", trans_amount=0.0)
+    assert "transAmount" not in session.request.call_args.kwargs["json"]

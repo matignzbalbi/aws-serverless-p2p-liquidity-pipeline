@@ -18,12 +18,19 @@ def _utc_partition_parts(ts_utc: datetime) -> tuple[str, str, str, str]:
     )
 
 
-def build_raw_relative_key(source: str, ts_utc: datetime, run_id: str) -> str:
+def build_raw_relative_key(
+    source: str,
+    ts_utc: datetime,
+    run_id: str,
+    *,
+    compressed: bool = False,
+) -> str:
     """Build Hive-partitioned key for the raw JSON Data Lake layer."""
     year, month, day, stamp = _utc_partition_parts(ts_utc)
+    ext = "json.gz" if compressed else "json"
     return (
         f"raw/source={source}/year={year}/month={month}/day={day}/"
-        f"{source}_{stamp}_{run_id}.json"
+        f"{source}_{stamp}_{run_id}.{ext}"
     )
 
 

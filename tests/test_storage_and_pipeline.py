@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from datetime import datetime
 from pathlib import Path
@@ -155,7 +156,7 @@ def test_s3_storage_backend_uploads_json_and_in_memory_parquet(
     assert raw_uri == (
         "s3://my-p2p-datalake-sa-east-1/"
         "raw/source=binance_p2p/year=2026/month=12/day=07/"
-        "binance_p2p_20261207T211500Z_s3run01.json"
+        "binance_p2p_20261207T211500Z_s3run01.json.gz"
     )
     assert parquet_uri == (
         "s3://my-p2p-datalake-sa-east-1/"
@@ -163,6 +164,11 @@ def test_s3_storage_backend_uploads_json_and_in_memory_parquet(
         "p2p_orderbook_20261207T211500Z_s3run01.parquet"
     )
     assert mock_s3.put_object.call_count == 2
+    # Verify raw JSON is gzip-compressed
+    raw_put_kwargs = mock_s3.put_object.call_args_list[0].kwargs
+    assert raw_put_kwargs["ContentEncoding"] == "gzip"
+    assert raw_put_kwargs["Body"][:2] == b"\x1f\x8b"
+    assert json.loads(gzip.decompress(raw_put_kwargs["Body"]).decode("utf-8"))["source"] == "binance_p2p"
     # Verify uploaded Parquet bytes start with PAR1 magic header
     parquet_put_kwargs = mock_s3.put_object.call_args_list[1].kwargs
     assert parquet_put_kwargs["Body"][:4] == b"PAR1"
